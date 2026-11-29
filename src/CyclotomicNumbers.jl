@@ -57,9 +57,9 @@ which are not clear currently. Some differences are:
     demand  (like  for  printing).  This  speeds  up some computations by a
     factor  approaching 2, but it also makes some computations I have to do
     infeasible,  like the following one, which if not lowering involves too
-    large fields; the answer is `-36ζ₃²`:
+    large fields:
 
-```julia-rep1
+```julia-repl
 julia> prod(x->1-x,[E(3),E(3,2),E(6),E(6,5),E(8),E(8),E(8,5),E(8,7),E(9,2),
 E(9,5),E(9,8),E(12,7),E(12,11),E(16),E(16,3),E(16,5),E(16,9),E(16,11),E(16,13),
 E(18,5),E(18,5),E(18,11),E(18,11),E(18,17),E(18,17),E(21,2),E(21,5),E(21,8),
@@ -82,6 +82,7 @@ E(152,53),E(152,61),E(152,69),E(152,77),E(152,85),E(152,93),E(152,101),
 E(152,109),E(152,117),E(152,125),E(152,141),E(152,149),E(204,11),E(204,23),
 E(204,35),E(204,47),E(204,59),E(204,71),E(204,83),E(204,95),E(204,107),
 E(204,131),E(204,143),E(204,155),E(204,167),E(204,179),E(204,191),E(204,203)])
+Cyc{Int64}: -36ζ₃²
 ```
 If you `develop` my package it is easy to use the strategy of lowering only
 on  demand or to use alternate implementations like dense vectors or sparse
@@ -100,12 +101,10 @@ Root1: ζ₃²
 
 julia> E(3)+E(4) # nice display at the repl
 Cyc{Int64}: ζ₁₂⁴-ζ₁₂⁷-ζ₁₂¹¹
-```
-```julia-rep1
+
 julia> print([E(2),E(3)+E(4)]) # otherwise give output which can be parsed back
-Cyc{Int64}[-1, E(12,4)-E(12,7)-E(12,11)]
-```
-```julia-repl
+\u200BCyc{Int64}[-1, E(12,4)-E(12,7)-E(12,11)]
+
 julia> E(12,11)-E(12,7) # square roots of integers are recognized on output
 Cyc{Int64}: √3
 
@@ -1514,6 +1513,7 @@ using LinearAlgebra: dot
 # 1.8.5 vec 265.328 ms (2111135 allocations: 234.22 MiB)
 # 1.8.5 svec 285.653 ms (3568605 allocations: 265.86 MiB)
 # 1.9.0 174.725 ms (1856571 allocations: 188.89 MiB)
+# 1.13.3 173.666 ms (2671386 allocations: 165.10 MiB)
 function testmat(p)
   ss=[(i,j) for i in 0:p-1 for j in i+1:p-1]
   [E(p,dot(i,reverse(j)))-E(p,dot(i,j)) for i in ss,j in ss].//p
