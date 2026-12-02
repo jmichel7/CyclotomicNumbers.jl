@@ -798,6 +798,26 @@ function rawCyc(n::Integer,::Type{T},p) where T
     if !s c=-c end
     return Cyc(n,MM(v.=>T(c);check=false))
   end
+  if impl==:MM && length(p)>=n
+    # Kimi: Accumulate in the natural dense exponent array, but return the usual
+    # sorted sparse representation. This avoids sorting O(length(p)) pairs.
+    acc=zeros(T,n)
+    for (i,c) in p
+      (s,v)=Elist(n,mod(i,n))
+      if !s c=-c end
+      if T<:Integer
+        @inbounds for k in v acc[k+1]=Base.checked_add(acc[k+1],c) end
+      else
+        @inbounds for k in v acc[k+1]+=c end
+      end
+    end
+    res=Pair{Int,T}[]
+    sizehint!(res,min(n,64))
+    @inbounds for i in 0:n-1
+      if !iszero(acc[i+1]) push!(res,i=>acc[i+1]) end
+    end
+    return Cyc(n,MM(res;check=false))::Cyc{T}
+  end
   res=if     impl==:vec  zeros(T,n)
       elseif impl==:svec spzeros(T,n)
       elseif impl==:MM   Pair{Int,T}[]
@@ -1052,7 +1072,8 @@ end
 function Base.:*(c::Cyc,a::Real)
   # the check for one saves a lot of time in some applications
   if isone(a) return Cyc{promote_type(valtype(c),typeof(a))}(c) end
-  Cyc(iszero(a) ? 1 : conductor(c),c.d*a)
+  d=c.d*a
+  Cyc(iszero(d) ? 1 : conductor(c),d)
 end
 Base.:*(a::Real,c::Cyc)=c*a
 
