@@ -1090,12 +1090,20 @@ function Base.:*(a::Cyc,b::Cyc;reduce=!lazy)
   reduce ? lower!(c) : c
 end
 
-Base.://(c::Cyc,a::Real)=Cyc(conductor(c),impl==:MM ? c.d//a : c.d.//a)
+function Base.://(c::Cyc,a::Real)
+  d=impl==:MM ? c.d//a : c.d.//a
+  Cyc(iszero(d) ? 1 : conductor(c),d)
+end
+
 Base.://(a::Union{Cyc,Real,Root1},c::Cyc)=a*inv(
                                Cyc{promote_type(valtype(c),Rational{Int})}(c))
 Base.://(c::Root1,a::Real)=Cyc(c)//a
 Base.://(a::Union{Real,Cyc},c::Root1)=a//Cyc(c)
-Base.:/(c::Cyc,a::Real)=Cyc(conductor(c),impl==:MM ? c.d/a : c.d./a)
+function Base.:/(c::Cyc,a::Real)
+  d=impl==:MM ? c.d/a : c.d./a
+  Cyc(iszero(d) ? 1 : conductor(c),d)
+end
+
 Base.:/(a::Cyc,c::Cyc)=a*inv(c)
 Base.div(c::Root1,a)=div(Cyc(c),a)
 
@@ -1526,6 +1534,29 @@ function Base.gcd(a::Cyc,b::Cyc)
 end
 Base.gcd(a::Cyc,b::Number)=gcd(gcd(collect(values(a.d))),b)
 Base.gcd(b::Number,a::Cyc)=gcd(gcd(collect(values(a.d))),b)
+
+"""
+`eval_at_root(c::AbstractVector{Cyc},x::Root1;firstdegree::Integer=0)`
+
+Helper to evaluate a polynomial at a `Root1`.
+returns  ``\\sum_k c_k x^{k+firstdegree}``.
+"""
+function eval_at_root(coefficients::AbstractVector{Cyc{T}},x::Root1;
+                      firstdegree::Integer=0) where T
+  n=mapreduce(conductor,lcm,coefficients;init=order(x))
+  ox=div(n,order(x))*exponent(x)
+  terms=Pair{Int,T}[]
+  sizehint!(terms,mapreduce(c->length(c.d),+,coefficients;init=0))
+  k=firstdegree
+  for c in coefficients
+    scale=div(n,conductor(c))
+    for (j,a) in pairs(c)
+      push!(terms,ox*k+j*scale=>a)
+    end
+    k+=1
+  end
+  lower!(rawCyc(n,T,terms))
+end
 
 using LinearAlgebra: dot
 # testmat(12)^2
