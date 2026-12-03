@@ -546,7 +546,7 @@ julia> conductor([E(3),1//2,E(4)])
 12
 ```
 """
-conductor(a::AbstractArray)=lcm(conductor.(a))
+conductor(a::AbstractArray)=mapreduce(conductor,lcm,a;init=1)
 conductor(::Integer)=1 # for convenience
 conductor(::Rational{<:Integer})=1 # for convenience
 conductor(::Real)=1 # for convenience
@@ -1536,22 +1536,21 @@ Base.gcd(a::Cyc,b::Number)=gcd(gcd(collect(values(a.d))),b)
 Base.gcd(b::Number,a::Cyc)=gcd(gcd(collect(values(a.d))),b)
 
 """
-`eval_at_root(c::AbstractVector{Cyc},x::Root1;firstdegree::Integer=0)`
+`evalPolRoot1(c::AbstractVector{Cyc},x::Root1;firstdegree::Integer=0)`
 
 Helper to evaluate a polynomial at a `Root1`.
 returns  ``\\sum_k c_k x^{k+firstdegree}``.
 """
-function eval_at_root(coefficients::AbstractVector{Cyc{T}},x::Root1;
-                      firstdegree::Integer=0) where T
-  n=mapreduce(conductor,lcm,coefficients;init=order(x))
+function evalPolRoot1(coeff::AbstractVector{Cyc{T}},x::Root1;
+                      valuation::Integer=0) where T
+  n=mapreduce(conductor,lcm,coeff;init=order(x))
   ox=div(n,order(x))*exponent(x)
   terms=Pair{Int,T}[]
-  sizehint!(terms,mapreduce(c->length(c.d),+,coefficients;init=0))
-  k=firstdegree
-  for c in coefficients
-    scale=div(n,conductor(c))
+  k=valuation
+  for c in coeff
+    new_conductor=div(n,conductor(c))
     for (j,a) in pairs(c)
-      push!(terms,ox*k+j*scale=>a)
+      push!(terms,ox*k+j*new_conductor=>a)
     end
     k+=1
   end
