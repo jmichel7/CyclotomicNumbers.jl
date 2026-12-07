@@ -779,7 +779,10 @@ function Elist(n::Int,i::Int)
       end
     end
     if isempty(mp) return true=>[i] end
-    v=vec(sum.(Iterators.product((div(n,p)*(1:p-1) for p in mp)...)))
+    v=[0]
+    for p in mp
+      v=[a+b for a in v for b in div(n,p)*(1:p-1)]
+    end
     v=sort((i.+v).%n)
     iseven(length(mp))=>v
    end
